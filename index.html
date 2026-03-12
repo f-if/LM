@@ -33,7 +33,6 @@
 
         .layout { display: flex; width: 100%; height: 100%; position: relative; }
 
-        /* ИНТЕРФЕЙС СЛЕВА */
         .side-ui {
             flex: 0 0 45%;
             display: flex;
@@ -43,11 +42,15 @@
             z-index: 10;
         }
 
-        .content-box {
-            width: 100%;
-            max-width: 320px;
-            animation: fadeIn 0.8s var(--ios-ease);
-        }
+        .content-box { width: 100%; max-width: 320px; }
+
+        /* АНИМАЦИИ ПОЯВЛЕНИЯ */
+        .reveal { opacity: 0; transform: translateY(20px); animation: revealAnim 0.8s var(--ios-ease) forwards; }
+        .delay-1 { animation-delay: 0.1s; }
+        .delay-2 { animation-delay: 0.2s; }
+        .delay-3 { animation-delay: 0.3s; }
+
+        @keyframes revealAnim { to { opacity: 1; transform: translateY(0); } }
 
         h1 { 
             font-size: 36px; 
@@ -56,7 +59,6 @@
             letter-spacing: -1.5px;
         }
 
-        /* ИНПУТ */
         input {
             width: 100%;
             height: 48px;
@@ -68,18 +70,19 @@
             font-size: 16px;
             outline: none;
             margin-bottom: 12px;
-            transition: all 0.3s var(--ios-ease);
+            transition: all 0.4s var(--ios-ease);
         }
 
         input:focus {
             border-color: var(--accent);
+            background: #2c2c2e;
             box-shadow: 0 0 0 4px rgba(235, 60, 135, 0.15);
+            transform: scale(1.02);
         }
 
-        /* КНОПКИ */
         .btn {
             width: 100%;
-            height: 44px;
+            height: 44px; /* Уменьшил высоту */
             border-radius: 999px;
             border: none;
             font-size: 15px;
@@ -90,7 +93,9 @@
             align-items: center;
             justify-content: center;
             gap: 10px;
-            transition: all 0.2s var(--ios-ease);
+            transition: all 0.3s var(--ios-ease);
+            position: relative;
+            overflow: hidden;
         }
 
         .btn-main { background: var(--accent); color: white; }
@@ -99,9 +104,9 @@
         .btn-sub { background: rgba(255, 255, 255, 0.05); color: var(--sub-text); }
         .btn-sub:hover { background: rgba(255, 255, 255, 0.1); color: white; }
 
-        .btn:active { transform: scale(0.96); }
+        /* АНИМАЦИЯ НАЖАТИЯ */
+        .btn:active { transform: scale(0.95); opacity: 0.8; }
 
-        /* ВИЗУАЛ СПРАВА */
         .side-visual {
             flex: 1;
             margin-left: -50px;
@@ -115,17 +120,25 @@
             animation: slideIn 1.2s var(--ios-ease);
         }
 
-        .image-mask img {
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
+        .image-mask img { width: 100%; height: 100%; object-fit: cover; }
+
+        @media (max-width: 768px) {
+            .side-visual { display: none; }
+            .side-ui { flex: 0 0 100%; padding: 0 24px; justify-content: center; }
+            h1 { text-align: center; }
         }
 
-        /* SVG ФИКС - РАСТЯНУТ НА ВЕСЬ КРАЙ */
         svg.defs { position: absolute; width: 0; height: 0; }
 
-        @keyframes fadeIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
-        @keyframes slideIn { from { transform: translateX(60px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes slideIn { from { transform: translateX(100px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* ИНДИКАТОР УСПЕХА */
+        .success-flash { animation: successPulse 0.5s var(--ios-ease); }
+        @keyframes successPulse {
+            0% { background: var(--accent); }
+            50% { background: #ff7eb3; transform: scale(1.05); }
+            100% { background: var(--accent); }
+        }
     </style>
 </head>
 <body>
@@ -141,15 +154,17 @@
     <div class="layout">
         <div class="side-ui">
             <div class="content-box">
-                <h1>Link Manager</h1>
+                <h1 class="reveal">Link Manager</h1>
                 
-                <input type="text" id="urlInput" placeholder="Введите ссылку..." autocomplete="off">
+                <div class="reveal delay-1">
+                    <input type="text" id="urlInput" placeholder="Введите ссылку..." autocomplete="off">
+                </div>
 
-                <button class="btn btn-main" id="goBtn">
+                <button class="btn btn-main reveal delay-2" id="goBtn">
                     <i data-lucide="external-link" size="18"></i>
                     Открыть
                 </button>
-                <button class="btn btn-sub" id="saveBtn">
+                <button class="btn btn-sub reveal delay-3" id="saveBtn">
                     <i data-lucide="cloud-upload" size="18"></i>
                     Обновить базу
                 </button>
@@ -164,51 +179,33 @@
     </div>
 
     <script>
-        // 1. Инициализация иконок
         lucide.createIcons();
 
-        // 2. Конфиг Firebase
-        const firebaseConfig = { 
-            databaseURL: "https://linkto-3365a-default-rtdb.asia-southeast1.firebasedatabase.app/" 
-        };
-
-        // 3. Старт Firebase
+        const firebaseConfig = { databaseURL: "https://linkto-3365a-default-rtdb.asia-southeast1.firebasedatabase.app/" };
         firebase.initializeApp(firebaseConfig);
         const database = firebase.database();
         const linkRef = database.ref('links/target_url');
 
         const urlInput = document.getElementById('urlInput');
         const saveBtn = document.getElementById('saveBtn');
-        const goBtn = document.getElementById('goBtn');
 
-        // 4. Получение данных (Realtime)
         linkRef.on('value', (snap) => {
             const val = snap.val();
-            if (val && document.activeElement !== urlInput) {
-                urlInput.value = val;
-            }
+            if (val && document.activeElement !== urlInput) urlInput.value = val;
         });
 
-        // 5. Функция сохранения (Жесткая фиксация)
         saveBtn.onclick = function() {
             const val = urlInput.value.trim();
             if (val.length > 0) {
-                linkRef.set(val)
-                    .then(() => {
-                        // Визуальный фидбек
-                        saveBtn.style.background = "rgba(235, 60, 135, 0.3)";
-                        setTimeout(() => saveBtn.style.background = "", 400);
-                        console.log("Успешно сохранено!");
-                    })
-                    .catch((err) => {
-                        console.error("Ошибка Firebase:", err);
-                        alert("Ошибка! Проверь Rules в консоли Firebase.");
-                    });
+                // Анимация загрузки (визуальный отклик)
+                saveBtn.classList.add('success-flash');
+                linkRef.set(val).then(() => {
+                    setTimeout(() => saveBtn.classList.remove('success-flash'), 500);
+                });
             }
         };
 
-        // 6. Открыть ссылку
-        goBtn.onclick = () => {
+        document.getElementById('goBtn').onclick = () => {
             const url = urlInput.value.trim();
             if (url) {
                 const target = url.startsWith('http') ? url : 'https://' + url;
